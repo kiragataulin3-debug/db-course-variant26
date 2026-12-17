@@ -1,0 +1,147 @@
+@startuml
+left to right direction
+skinparam linetype ortho
+
+entity marketplaces {
+  * marketplace_id : BIGSERIAL <<PK>>
+  --
+  * name : VARCHAR(120) <<UNIQUE>>
+  * commission_rate : NUMERIC(5,2)
+  * free_storage_days : INT
+}
+
+entity clients {
+  * client_id : BIGSERIAL <<PK>>
+  --
+  * full_name : VARCHAR(150)
+  * phone : VARCHAR(30) <<UNIQUE>>
+  email : VARCHAR(150)
+  * created_at : TIMESTAMP
+}
+
+entity employees {
+  * employee_id : BIGSERIAL <<PK>>
+  --
+  * full_name : VARCHAR(150)
+  * role_name : VARCHAR(50)
+  * phone : VARCHAR(30) <<UNIQUE>>
+  * is_active : BOOLEAN
+}
+
+entity shifts {
+  * shift_id : BIGSERIAL <<PK>>
+  --
+  * employee_id : BIGINT <<FK>>
+  * opened_at : TIMESTAMP
+  closed_at : TIMESTAMP
+}
+
+entity order_statuses {
+  * status_id : SMALLSERIAL <<PK>>
+  --
+  * code : VARCHAR(30) <<UNIQUE>>
+  * name : VARCHAR(100) <<UNIQUE>>
+}
+
+entity storage_cells {
+  * cell_id : BIGSERIAL <<PK>>
+  --
+  * cell_code : VARCHAR(30) <<UNIQUE>>
+  * zone_name : VARCHAR(50)
+  * max_weight_kg : NUMERIC(6,2)
+  * is_occupied : BOOLEAN
+}
+
+entity orders {
+  * order_id : BIGSERIAL <<PK>>
+  --
+  * tracking_number : VARCHAR(64) <<UNIQUE>>
+  * marketplace_id : BIGINT <<FK>>
+  * client_id : BIGINT <<FK>>
+  cell_id : BIGINT <<FK>>
+  * status_id : SMALLINT <<FK>>
+  * item_content : TEXT
+  * dimensions_cm : VARCHAR(50)
+  * weight_kg : NUMERIC(6,2)
+  * declared_value : NUMERIC(12,2)
+  * arrived_at : TIMESTAMP
+  picked_up_at : TIMESTAMP
+}
+
+entity courier_receipts {
+  * receipt_id : BIGSERIAL <<PK>>
+  --
+  * order_id : BIGINT <<FK, UNIQUE>>
+  * shift_id : BIGINT <<FK>>
+  * courier_name : VARCHAR(150)
+  * received_at : TIMESTAMP
+  notes : TEXT
+}
+
+entity pickups {
+  * pickup_id : BIGSERIAL <<PK>>
+  --
+  * order_id : BIGINT <<FK, UNIQUE>>
+  * client_id : BIGINT <<FK>>
+  * shift_id : BIGINT <<FK>>
+  * issued_at : TIMESTAMP
+}
+
+entity returns {
+  * return_id : BIGSERIAL <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * shift_id : BIGINT <<FK>>
+  * reason : VARCHAR(255)
+  * returned_at : TIMESTAMP
+}
+
+entity claims {
+  * claim_id : BIGSERIAL <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * client_id : BIGINT <<FK>>
+  * description : TEXT
+  * status : VARCHAR(30)
+  * created_at : TIMESTAMP
+}
+
+entity storage_penalties {
+  * penalty_id : BIGSERIAL <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * overdue_days : INT
+  * amount : NUMERIC(10,2)
+  * calculated_at : TIMESTAMP
+}
+
+entity payments {
+  * payment_id : BIGSERIAL <<PK>>
+  --
+  * order_id : BIGINT <<FK>>
+  * client_id : BIGINT <<FK>>
+  penalty_id : BIGINT <<FK>>
+  * amount : NUMERIC(10,2)
+  * method : VARCHAR(30)
+  * paid_at : TIMESTAMP
+}
+
+marketplaces ||--o{ orders
+clients ||--o{ orders
+order_statuses ||--o{ orders
+storage_cells ||--o{ orders
+employees ||--o{ shifts
+shifts ||--o{ courier_receipts
+shifts ||--o{ pickups
+shifts ||--o{ returns
+orders ||--o| courier_receipts
+orders ||--o| pickups
+orders ||--o{ returns
+orders ||--o{ claims
+orders ||--o{ storage_penalties
+orders ||--o{ payments
+clients ||--o{ pickups
+clients ||--o{ claims
+clients ||--o{ payments
+storage_penalties ||--o{ payments
+@enduml
